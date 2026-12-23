@@ -8,11 +8,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs, promisify } from 'node:util';
 import { imageType, isPublicDocument } from './public-paths.mjs';
+import { legacyBasePath } from './legacy-pages.mjs';
 
 const project = fileURLToPath(new URL('..', import.meta.url));
-const repository = 'new-umechan/RyuUmehara';
-const remote = `https://github.com/${repository}.git`;
-const basePath = '/RyuUmehara';
+const repository = 'umemen/umemen.github.io';
+const remotes = new Set([
+  `https://github.com/${repository}.git`,
+  `git@github.com:${repository}.git`,
+  `ssh://git@github.com/${repository}.git`,
+]);
 const apiPath = `repos/${repository}/pages`;
 const ref = name => `refs/remotes/origin/${name}`;
 const sha = /^[0-9a-f]{40}$/;
@@ -130,7 +134,7 @@ export function pagesPublisher({ root = project, run = defaultRun, pause = delay
   }
   async function verifyRemote() {
     const urls = await Promise.all([text(['remote', 'get-url', '--all', 'origin']), text(['remote', 'get-url', '--push', '--all', 'origin'])]);
-    if (!urls.every(url => url === remote)) throw new Error('Unexpected publishing repository');
+    if (!urls.every(url => remotes.has(url))) throw new Error('Unexpected publishing repository');
   }
   async function heads() {
     await verifyRemote();
@@ -147,7 +151,7 @@ export function pagesPublisher({ root = project, run = defaultRun, pause = delay
     const expected = new Map(await tree(deployed));
     await temp(dir => checkout(path.join(dir, 'main'), main, async source => {
       const output = path.join(dir, 'dist');
-      await node(source, 'build.mjs', ['--snapshot', path.join(source, 'content/snapshot'), '--base-path', basePath, '--output', output]);
+      await node(source, 'build.mjs', ['--snapshot', path.join(source, 'content/snapshot'), '--base-path', legacyBasePath, '--output', output]);
       const rebuilt = await outputTree(output);
       if (expected.size !== rebuilt.size) throw new Error('Legacy page files differ');
       for (const [name, bytes] of rebuilt) {
@@ -206,13 +210,13 @@ export function pagesPublisher({ root = project, run = defaultRun, pause = delay
     if (actual.pending) throw new ReleaseError('GitHub Pages', '前の公開を反映しています。完了を待ってください。');
     return actual;
   }
-  const pagesOutput = dist => path.join(path.dirname(dist), 'pages', basePath.slice(1));
+  const pagesOutput = dist => path.join(path.dirname(dist), 'pages');
 
   async function prepare({ main, snapshot, dist }) {
     // A brand-new Node process imports the selected site build on every call.
     return checked('公開ビルド', () => temp(dir => checkout(path.join(dir, 'main'), main, async source => {
       await node(source, 'build.mjs', ['--snapshot', snapshot, '--output', dist]);
-      await node(source, 'build.mjs', ['--snapshot', snapshot, '--output', pagesOutput(dist), '--base-path', basePath]);
+      await node(source, 'build.mjs', ['--snapshot', snapshot, '--output', pagesOutput(dist), '--github-pages']);
       await outputTree(pagesOutput(dist));
     }, true)), '公開用サイトを生成できませんでした。', '公開候補のファイル名・slugや画像の参照を見直し、差分を更新してください。');
   }
@@ -240,7 +244,7 @@ export function pagesPublisher({ root = project, run = defaultRun, pause = delay
         '確認した公開版と原稿・画像が一致しないか、安全性検証に失敗しました。');
       const output = path.join(dir, 'dist');
       const artifact = await checked('公開ビルド', async () => {
-        await node(source, 'build.mjs', ['--snapshot', path.join(source, 'content/snapshot'), '--output', output, '--base-path', basePath]);
+        await node(source, 'build.mjs', ['--snapshot', path.join(source, 'content/snapshot'), '--output', output, '--github-pages']);
         const generated = await outputTree(output);
         const reviewed = await outputTree(pagesOutput(dist));
         if (!same(new Map([...generated].map(([name, bytes]) => [name, hash(bytes)])), new Map([...reviewed].map(([name, bytes]) => [name, hash(bytes)])))) {
@@ -292,7 +296,7 @@ export function pagesPublisher({ root = project, run = defaultRun, pause = delay
       }, '公開ファイルをコミットできませんでした。', '公開用リポジトリの Git のユーザー設定を確認して再試行してください。');
     }, true));
     if (result.pages !== deployed) await waitForPages(result.pages);
-    return { ...result, url: `https://new-umechan.github.io${basePath}/` };
+    return { ...result, url: 'https://umemen.github.io/' };
   }
   return { status, prepare, publish };
 }

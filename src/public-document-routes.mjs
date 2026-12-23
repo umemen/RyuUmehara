@@ -5,7 +5,7 @@ const routeKey = slug => slug.normalize('NFC').toLowerCase().normalize('NFC');
 // Static output entries, local/retired route prefixes, and names the deploy
 // validator refuses in static output (src, preview, vault, …).
 const reserved = ['static', 'media', 'doc', 'publish', 'index.html', '_headers',
-  '_preview', 'preview', 'snapshot', 'vault', 'src', 'node_modules', '_worker.js'];
+  'ryuumehara', '404.html', '_preview', 'preview', 'snapshot', 'vault', 'src', 'node_modules', '_worker.js'];
 
 function documentSlug({ id, tree }) {
   const frontmatter = tree.children[0];

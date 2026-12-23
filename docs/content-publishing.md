@@ -4,7 +4,7 @@
 | --- | --- |
 | `memo` (Private) | `me/drafts/` に下書き、`me/published/` に公開候補の正本。 |
 | `chisen` | Vault を直接編集し、本番との差分・プレビューを表示する。「公開する」で検証済みの公開処理を依頼する。 |
-| `RyuUmehara` (Public) | サイトの実装・デザインと、公開操作のときだけコピーした Markdown・画像。原稿の修正は `memo` 側で行う。 |
+| `umemen/umemen.github.io` (Public; ローカルは `RyuUmehara`) | サイトの実装・デザインと、公開操作のときだけコピーした Markdown・画像。原稿の修正は `memo` 側で行う。 |
 
 ## chisen から GitHub Pages に公開する
 
@@ -32,7 +32,7 @@ Markdown の YAML やコメントなど、HTML に表示されない内容も公
 
 `slug` は空でない単一のパス要素です。先頭・末尾の空白やドット、制御文字、`/`・`\`・`?`・`#`・`%` など URL やファイル名に不適切な文字は使えません。大文字・小文字の違いや Unicode の表記ゆれだけでは区別されません。同じ名前が記事と公開メモの間で重なるか、`/articles/`・`/notes/`・`/about/`・`/static/`・`/media/` などの既存ルートや予約名と重なると、ビルドは対象のファイル名を示して失敗します。
 
-WikiLink や相対 Markdown リンクでは、公開用の `slug` ではなく、引き続き元のファイル名・パスを使います（例：`[[読書メモ]]`）。chisen 内の閲覧・編集は `/doc/{vault-id}/` のままです。公開先では旧 URL からのリダイレクトを作らないので、公開後に `slug` や既定 URL の元になるファイル名を変えると、以前の URL は使えなくなります。GitHub Pages のプロジェクト配下では `/RyuUmehara/{slug}/` になります。
+WikiLink や相対 Markdown リンクでは、公開用の `slug` ではなく、引き続き元のファイル名・パスを使います（例：`[[読書メモ]]`）。chisen 内の閲覧・編集は `/doc/{vault-id}/` のままです。公開先では旧 URL からのリダイレクトを作らないので、公開後に `slug` や既定 URL の元になるファイル名を変えると、以前の URL は使えなくなります。GitHub Pages のルートで `/{slug}/` になります。移行前の `/RyuUmehara/{slug}/` は同じ記事へブラウザー側で転送します。
 
 ### 2. 確認した分だけを公開リポジトリに反映する
 
@@ -47,7 +47,7 @@ pnpm run publish:content --snapshot "$RELEASE/snapshot" --input "$RELEASE/dist" 
 
 ```sh
 gh repo view --json nameWithOwner,visibility
-# new-umechan/RyuUmehara (PUBLIC) であることを確認
+# umemen/umemen.github.io (PUBLIC) であることを確認
 git add -A -- content/snapshot/publish
 git diff --cached --stat
 git diff --cached -- content/snapshot/publish

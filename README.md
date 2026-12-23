@@ -2,7 +2,7 @@
 
 個人サイトです。Works に制作物を、Thoughts に記事やメモを載せます。
 
-[サイトを見る（GitHub Pages）](https://new-umechan.github.io/RyuUmehara/)
+[サイトを見る（GitHub Pages）](https://umemen.github.io/)
 
 ## 手元で見る
 

@@ -48,3 +48,19 @@ test('a GitHub Pages build keeps routes and assets under the project URL', async
   assert.match(await get('static/home-scroll.css'), /url\('\/RyuUmehara\/static\/ru\.svg'\)/);
   await assert.rejects(buildSite({ empty: true, basePath: '/../work', output }), /single URL segment/);
 });
+
+test('root GitHub Pages build emits real paths and legacy redirect entry points', async t => {
+  const temp = await mkdtemp(path.join(tmpdir(), 'ryu-pages-root-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const snapshot = path.join(temp, 'snapshot');
+  await mkdir(path.join(snapshot, 'publish/articles'), { recursive: true });
+  await writeFile(path.join(snapshot, 'publish/articles/公開記事.md'), '# Example');
+  const output = await buildSite({ snapshot, githubPages: true, output: path.join(temp, 'dist') });
+  const get = name => readFile(path.join(output, name), 'utf8');
+  assert.equal(await get('.nojekyll'), '');
+  assert.match(await get('index.html'), /href="\/articles\/"/);
+  assert.doesNotMatch(await get('index.html'), /href="\/RyuUmehara\//);
+  assert.ok((await get('RyuUmehara/公開記事/index.html')).includes('href="/' + encodeURIComponent('公開記事') + '/"'));
+  assert.match(await get('404.html'), /legacy-pages-redirect\.js/);
+  await assert.rejects(buildSite({ empty: true, githubPages: true, basePath: '/RyuUmehara', output }), /requires a root URL/);
+});

@@ -30,7 +30,7 @@ const out = arg('--output');
 await mkdir(out, { recursive: true });
 const text = await readFile(arg('--snapshot') + '/publish/articles/試作.md', 'utf8');
 await writeFile(out + '/index.html', '<main>' + text + '</main>');
-if (process.argv.includes('--base-path')) await writeFile(out + '/.nojekyll', '');`;
+if ((process.argv.includes('--base-path') || process.argv.includes('--github-pages'))) await writeFile(out + '/.nojekyll', '');`;
   const mirror = `import { cp } from 'node:fs/promises';
 const args = process.argv;
 if (!args.includes('--apply')) throw new Error('Missing validation gate');
@@ -64,7 +64,7 @@ await cp(args[args.indexOf('--snapshot')+1] + '/publish', 'content/snapshot/publ
         ? { source: { branch: 'gh-pages', path: '/' } }
         : [...(failed ? [{ status: 'errored', commit: failed }] : []), { status: 'built', commit: deployed }]));
     }
-    if (bin === 'git' && args.includes('get-url')) return Buffer.from('https://github.com/new-umechan/RyuUmehara.git\n');
+    if (bin === 'git' && args.includes('get-url')) return Buffer.from('https://github.com/umemen/umemen.github.io.git\n');
     const result = await tool(bin, args, cwd);
     if (bin === 'git' && args.includes('push')) {
       pushes++;
@@ -84,7 +84,7 @@ await cp(args[args.indexOf('--snapshot')+1] + '/publish', 'content/snapshot/publ
   await mkdir(path.join(snapshot, 'publish/articles'), { recursive: true });
   await writeFile(path.join(snapshot, 'publish/articles/試作.md'), 'New');
   await publisher.prepare({ main: baseline.main, snapshot, dist });
-  const preview = path.join(release, 'pages/RyuUmehara/index.html');
+  const preview = path.join(release, 'pages/index.html');
   assert.equal(await readFile(preview, 'utf8'), '<main>New</main>');
   assert.equal(pushes, 0);
   await assert.rejects(publisher.publish({ ...baseline, main: '1'.repeat(40), snapshot, dist }), /公開リポジトリが変わりました/);
@@ -101,6 +101,7 @@ await cp(args[args.indexOf('--snapshot')+1] + '/publish', 'content/snapshot/publ
   await publisher.prepare({ main: retry.main, snapshot, dist });
   const result = await publisher.publish({ ...retry, snapshot, dist });
   assert.equal(result.pages, deployed);
+  assert.equal(result.url, 'https://umemen.github.io/');
   assert.equal(pushes, 1, 'retry requests a Pages build, not another Git push');
   assert.deepEqual((await publisher.status()).files.map(file => file.markdown), ['New']);
   assert.equal(await readFile(path.join(current, '試作.md'), 'utf8'), 'Old', 'does not modify the working checkout');
